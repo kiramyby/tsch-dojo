@@ -1,16 +1,18 @@
 /**
- * Fetch community solutions from a type-challenges GitHub Issue on demand.
- * Issue number = challenge number (e.g. challenge #4 → Issue #4).
+ * Fetch community solutions from type-challenges GitHub Issues.
+ * Each solution is an issue labeled with the challenge number (e.g. label "13").
+ * Sorted by reactions descending via the GitHub Search API.
  */
 
 const REPO = 'type-challenges/type-challenges'
 const GH_API = 'https://api.github.com'
 
-interface IssueComment {
+interface SearchIssue {
   html_url: string
   body: string
   user: { login: string }
   reactions: {
+    total_count: number
     '+1': number
     heart: number
     hooray: number
@@ -19,11 +21,16 @@ interface IssueComment {
   }
 }
 
+interface SearchResult {
+  items: SearchIssue[]
+}
+
 export interface FetchedSolution {
   code: string
   author: string
   url: string
   votes: number
+  references: string[]
 }
 
 function headers() {
@@ -35,34 +42,11 @@ function headers() {
   }
 }
 
-async function getComments(issueNum: number): Promise<IssueComment[]> {
-  const all: IssueComment[] = []
-  let page = 1
-
-  while (true) {
-    const res = await fetch(
-      `${GH_API}/repos/${REPO}/issues/${issueNum}/comments?per_page=100&page=${page}`,
-      { headers: headers() }
-    )
-    if (res.status === 404) return []
-    if (!res.ok) throw new Error(`GitHub ${res.status}`)
-
-    const batch = (await res.json()) as IssueComment[]
-    all.push(...batch)
-    if (batch.length < 100) break
-    page++
-  }
-
-  return all
-}
-
-function reactionScore(c: IssueComment): number {
-  const r = c.reactions
+function reactionScore(r: SearchIssue['reactions']): number {
   return r['+1'] * 2 + r.heart * 2 + r.hooray + r.rocket + r.eyes * 0.5
 }
 
 function extractCode(body: string): string | null {
-  // Fenced code blocks
   const match = body.match(/```(?:typescript|ts)\s*\n([\s\S]*?)```/)
   if (match) {
     const code = match[1].trim()
@@ -89,36 +73,39 @@ function extractReferences(body: string): string[] {
   return refs.slice(0, 4)
 }
 
-export async function fetchIssueSolutions(issueNum: number): Promise<FetchedSolution[]> {
-  const comments = await getComments(issueNum)
-  if (comments.length === 0) return []
+export async function fetchIssueSolutions(challengeNum: number): Promise<FetchedSolution[]> {
+  // Search for issues labeled with the challenge number, sorted by reactions
+  const query = encodeURIComponent(`is:issue repo:${REPO} label:${challengeNum}`)
+  const url = `${GH_API}/search/issues?q=${query}&sort=reactions&order=desc&per_page=20`
 
-  const ranked = comments
-    .map((c) => ({ c, score: reactionScore(c) }))
-    .sort((a, b) => b.score - a.score)
+  const res = await fetch(url, { headers: headers() })
+  if (!res.ok) throw new Error(`GitHub search ${res.status}: ${await res.text()}`)
+
+  const data = (await res.json()) as SearchResult
+  if (!data.items?.length) return []
 
   const solutions: FetchedSolution[] = []
   const seen = new Set<string>()
 
-  for (const { c, score } of ranked) {
-    const code = extractCode(c.body)
+  for (const issue of data.items) {
+    if (!issue.body) continue
+
+    const code = extractCode(issue.body)
     if (!code) continue
 
     const key = code.slice(0, 80)
     if (seen.has(key)) continue
     seen.add(key)
 
-    const refs = extractReferences(c.body)
     solutions.push({
-      code: refs.length
-        ? `${code}\n\n// References:\n${refs.map((r) => `// ${r}`).join('\n')}`
-        : code,
-      author: c.user.login,
-      url: c.html_url,
-      votes: Math.round(score),
+      code,
+      author: issue.user.login,
+      url: issue.html_url,
+      votes: Math.round(reactionScore(issue.reactions)),
+      references: extractReferences(issue.body),
     })
 
-    if (solutions.length >= 5) break
+    if (solutions.length >= 3) break
   }
 
   return solutions

@@ -48,9 +48,12 @@ db.run(`
     author         TEXT,
     url            TEXT,
     votes          INTEGER NOT NULL DEFAULT 0,
+    refs           TEXT,
     fetched_at     TEXT NOT NULL DEFAULT (datetime('now'))
   )
 `)
+// Migration: add references column if it doesn't exist yet
+try { db.run('ALTER TABLE solutions ADD COLUMN refs TEXT') } catch { /* already exists */ }
 
 db.run(`
   CREATE TABLE IF NOT EXISTS hints (

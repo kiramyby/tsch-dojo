@@ -18,10 +18,12 @@ function cacheAge(id: string): number {
 }
 
 function storeSolutions(id: string, solutions: Awaited<ReturnType<typeof fetchIssueSolutions>>) {
+  // Clear stale results before re-inserting
+  db.run('DELETE FROM solutions WHERE challenge_id = ?', [id])
   for (const s of solutions) {
     db.run(
-      'INSERT OR IGNORE INTO solutions (challenge_id, code, author, url, votes) VALUES (?, ?, ?, ?, ?)',
-      [id, s.code, s.author, s.url, s.votes]
+      'INSERT INTO solutions (challenge_id, code, author, url, votes, refs) VALUES (?, ?, ?, ?, ?, ?)',
+      [id, s.code, s.author, s.url, s.votes, JSON.stringify(s.references)]
     )
   }
 }
@@ -33,7 +35,7 @@ export const solutionsPlugin = new Elysia({ prefix: '/solutions' })
       // Return from cache if fresh
       if (cacheAge(id) < CACHE_TTL_MS) {
         const cached = db
-          .query('SELECT id, code, author, url, votes FROM solutions WHERE challenge_id = ? ORDER BY votes DESC LIMIT 10')
+          .query('SELECT id, code, author, url, votes, refs FROM solutions WHERE challenge_id = ? ORDER BY votes DESC LIMIT 3')
           .all(id)
         if (cached.length > 0) return cached
       }
@@ -49,7 +51,7 @@ export const solutionsPlugin = new Elysia({ prefix: '/solutions' })
       }
 
       return db
-        .query('SELECT id, code, author, url, votes FROM solutions WHERE challenge_id = ? ORDER BY votes DESC LIMIT 10')
+        .query('SELECT id, code, author, url, votes, refs FROM solutions WHERE challenge_id = ? ORDER BY votes DESC LIMIT 3')
         .all(id)
     },
     { params: t.Object({ id: t.String() }) }

@@ -46,6 +46,7 @@ export interface CommunitySolution {
   author: string | null
   url: string | null
   votes: number
+  refs: string | null  // JSON-encoded string[]
 }
 
 export interface KnowledgeTopic {

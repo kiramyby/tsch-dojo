@@ -90,7 +90,12 @@ export function DiffViewer({ challengeId, userCode }: Props) {
                 color: selected === i ? c.textPrimary : c.textMuted,
               }}
             >
-              {s.author ? s.author.split('/').pop() : `Solution ${i + 1}`}
+              {s.author ?? `Solution ${i + 1}`}
+              {s.votes > 0 && (
+                <span style={{ marginLeft: 4, color: c.yellow, fontSize: 10 }}>
+                  +{s.votes}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -139,16 +144,46 @@ export function DiffViewer({ challengeId, userCode }: Props) {
           </div>
         )}
 
-        {currentSolution?.url && (
-          <div style={{ marginTop: 12 }}>
-            <a
-              href={currentSolution.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: c.blue, fontSize: 12 }}
-            >
-              View on GitHub →
-            </a>
+        {currentSolution && (
+          <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {/* Reactions */}
+            {currentSolution.votes > 0 && (
+              <span style={{ fontSize: 11, color: c.yellow }}>
+                👍 {currentSolution.votes} reactions
+              </span>
+            )}
+
+            {/* References */}
+            {currentSolution.refs && JSON.parse(currentSolution.refs).length > 0 && (
+              <div>
+                <div style={{ fontSize: 11, color: c.textMuted, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1 }}>
+                  References
+                </div>
+                {(JSON.parse(currentSolution.refs) as string[]).map((ref) => (
+                  <a
+                    key={ref}
+                    href={ref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: c.blue, fontSize: 11, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    📎 {ref}
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {/* Issue link */}
+            {currentSolution.url && (
+              <a
+                href={currentSolution.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: c.textMuted, fontSize: 11 }}
+              >
+                View issue on GitHub →
+              </a>
+            )}
           </div>
         )}
       </div>
