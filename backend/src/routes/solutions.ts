@@ -57,6 +57,22 @@ export const solutionsPlugin = new Elysia({ prefix: '/solutions' })
     { params: t.Object({ id: t.String() }) }
   )
 
+  // Force re-fetch: delete cache and pull fresh from GitHub
+  .delete(
+    '/:id/cache',
+    async ({ params: { id } }) => {
+      db.run('DELETE FROM solutions WHERE challenge_id = ?', [id])
+      if (process.env.GITHUB_TOKEN) {
+        const solutions = await fetchIssueSolutions(challengeNum(id))
+        if (solutions.length > 0) storeSolutions(id, solutions)
+      }
+      return db
+        .query('SELECT id, code, author, url, votes, refs FROM solutions WHERE challenge_id = ? ORDER BY votes DESC LIMIT 3')
+        .all(id)
+    },
+    { params: t.Object({ id: t.String() }) }
+  )
+
   // Manual import endpoint (used by the fetch script)
   .post(
     '/import',

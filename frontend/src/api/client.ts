@@ -15,6 +15,12 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
+async function del<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error(`DELETE ${path} failed: ${res.status}`)
+  return res.json() as Promise<T>
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method: 'POST',
@@ -69,6 +75,7 @@ export const api = {
 
   solutions: {
     get: (id: string) => get<CommunitySolution[]>(`/solutions/${id}`),
+    flush: (id: string) => del<CommunitySolution[]>(`/solutions/${id}/cache`),
     vote: (solutionId: number) => post<{ ok: boolean }>(`/solutions/${solutionId}/vote`, {}),
   },
 

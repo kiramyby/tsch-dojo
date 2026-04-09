@@ -17,15 +17,31 @@ export function DiffViewer({ challengeId, userCode }: Props) {
   const [selected, setSelected] = useState(0)
   const [loading, setLoading] = useState(true)
   const [showDiff, setShowDiff] = useState(false)
+  const [flushing, setFlushing] = useState(false)
 
-  useEffect(() => {
+  function load(id: string) {
     setLoading(true)
     api.solutions
-      .get(challengeId)
+      .get(id)
       .then((s) => { setSolutions(s); setSelected(0) })
       .catch(() => setSolutions([]))
       .finally(() => setLoading(false))
-  }, [challengeId])
+  }
+
+  useEffect(() => { load(challengeId) }, [challengeId])
+
+  async function handleFlush() {
+    setFlushing(true)
+    try {
+      const s = await api.solutions.flush(challengeId)
+      setSolutions(s)
+      setSelected(0)
+    } catch {
+      // ignore
+    } finally {
+      setFlushing(false)
+    }
+  }
 
   const currentSolution = solutions[selected]
 
@@ -47,6 +63,18 @@ export function DiffViewer({ challengeId, userCode }: Props) {
           {solutions.length > 0 && (
             <span style={{ color: c.textMuted, fontSize: 11 }}>({solutions.length} found)</span>
           )}
+          <button
+            onClick={handleFlush}
+            disabled={flushing}
+            title="Re-fetch from GitHub"
+            style={{
+              marginLeft: 'auto', padding: '2px 7px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
+              background: 'transparent', border: `1px solid ${c.border}`,
+              color: flushing ? c.textMuted : c.textMuted,
+            }}
+          >
+            {flushing ? '↻ Fetching...' : '↻ Refresh'}
+          </button>
         </div>
 
         {solutions.length > 0 && (
