@@ -109,18 +109,17 @@ export function MonacoEditor({ code, onChange, testCases, height = '100%' }: Pro
           comments: false,
           strings: false,
         },
-        // Disable AI-style ghost text completions
-        inlineSuggest: { enabled: false },
-        wordBasedSuggestions: 'off',
-        tabCompletion: 'off',
-        // Keep basic intellisense (type info on hover, go-to-def)
+        // Basic inline completion (word-based, no AI ghost text)
+        inlineSuggest: { enabled: true, mode: 'subword' },
+        wordBasedSuggestions: 'currentDocument',
+        tabCompletion: 'onlySnippets',
         hover: { enabled: true },
         parameterHints: { enabled: true },
         suggest: {
           showKeywords: true,
-          showSnippets: false,
+          showSnippets: true,
           showFiles: false,
-          showReferences: false,
+          showReferences: true,
           showColors: false,
           showFolders: false,
           showTypeParameters: true,

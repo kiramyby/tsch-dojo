@@ -102,7 +102,7 @@ export function DiffViewer({ challengeId, userCode }: Props) {
           <div style={{ color: '#6c7086', fontSize: 13, padding: 8, lineHeight: 1.6 }}>
             No community solutions found yet.
             <br />
-            <span style={{ fontSize: 12 }}>Run <code style={{ background: '#1e1e2e', padding: '1px 4px', borderRadius: 3 }}>pnpm fetch-solutions</code> to import from GitHub.</span>
+            <span style={{ fontSize: 12 }}>Run <code style={{ background: '#1e1e2e', padding: '1px 4px', borderRadius: 3 }}>bun src/scripts/fetch-solutions.ts</code> to bulk import from GitHub.</span>
           </div>
         )}
 
