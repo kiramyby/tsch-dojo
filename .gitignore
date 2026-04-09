@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+bun.lockb
+
+# Build output
+dist/
+backend/dist/
+
+# Database & persistent data
+backend/data/
+
+# Environment
+.env
+
+# OS
+.DS_Store
+
+# Bun
+*.bun

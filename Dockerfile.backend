@@ -1,0 +1,24 @@
+FROM oven/bun:1.2-alpine AS base
+
+WORKDIR /app
+
+# Install TypeScript globally for tsc type checking in sandbox
+RUN bun add -g typescript
+
+# Install dependencies
+COPY backend/package.json backend/bun.lock* backend/
+RUN cd backend && bun install --frozen-lockfile
+
+# Copy source
+COPY backend/ backend/
+
+WORKDIR /app/backend
+
+ENV NODE_ENV=production
+ENV PORT=3001
+ENV QUESTIONS_DIR=/app/questions
+ENV TSC_PATH=tsc
+
+EXPOSE 3001
+
+CMD ["bun", "src/server.ts"]
