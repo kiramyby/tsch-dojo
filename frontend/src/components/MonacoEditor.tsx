@@ -1,6 +1,8 @@
 import { useRef, useEffect, useCallback } from 'react'
 import Editor, { useMonaco } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor'
+import { useStore } from '../store/useStore'
+import { themes } from '../theme'
 
 // @type-challenges/utils type declarations
 const UTILS_DTS = `
@@ -33,6 +35,8 @@ interface Props {
 }
 
 export function MonacoEditor({ code, onChange, testCases, height = '100%' }: Props) {
+  const { appTheme } = useStore()
+  const c = themes[appTheme]
   const monaco = useMonaco()
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
 
@@ -94,7 +98,7 @@ export function MonacoEditor({ code, onChange, testCases, height = '100%' }: Pro
       onChange={(v) => onChange(v ?? '')}
       onMount={handleMount}
       path="file:///solution.ts"
-      theme="vs-dark"
+      theme={c.monacoTheme}
       options={{
         fontSize: 14,
         fontFamily: '"JetBrains Mono", "Fira Code", "Cascadia Code", Menlo, monospace',

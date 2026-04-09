@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api/client'
+import { useStore } from '../store/useStore'
+import { themes } from '../theme'
 import type { KnowledgeTopic } from '../types'
 
 interface Props {
@@ -7,6 +9,8 @@ interface Props {
 }
 
 export function KnowledgePanel({ tags }: Props) {
+  const { appTheme } = useStore()
+  const c = themes[appTheme]
   const [allTopics, setAllTopics] = useState<KnowledgeTopic[]>([])
   const [expanded, setExpanded] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -21,19 +25,19 @@ export function KnowledgePanel({ tags }: Props) {
   const displayTopics = showAll || relevantTopics.length === 0 ? allTopics : relevantTopics
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#0f0f13' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: c.bgPage }}>
       {/* Header */}
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid #1e1e2e' }}>
+      <div style={{ padding: '12px 16px', borderBottom: `1px solid ${c.bgSurface}` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 16 }}>📚</span>
-            <span style={{ color: '#cdd6f4', fontSize: 14, fontWeight: 600 }}>Knowledge Base</span>
+            <span style={{ color: c.textPrimary, fontSize: 14, fontWeight: 600 }}>Knowledge Base</span>
           </div>
           <button
             onClick={() => setShowAll(!showAll)}
             style={{
               padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
-              background: 'transparent', border: '1px solid #313244', color: '#6c7086',
+              background: 'transparent', border: `1px solid ${c.border}`, color: c.textMuted,
             }}
           >
             {showAll ? 'Related only' : 'Show all'}
@@ -44,7 +48,7 @@ export function KnowledgePanel({ tags }: Props) {
             {tags.map((tag) => (
               <span key={tag} style={{
                 padding: '1px 7px', borderRadius: 10, fontSize: 11,
-                background: '#89b4fa18', border: '1px solid #89b4fa33', color: '#89b4fa',
+                background: c.blue + '18', border: `1px solid ${c.blue}33`, color: c.blue,
               }}>
                 {tag}
               </span>
@@ -56,7 +60,7 @@ export function KnowledgePanel({ tags }: Props) {
       {/* Topics */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
         {displayTopics.map((topic) => (
-          <div key={topic.title} style={{ borderBottom: '1px solid #1e1e2e0a' }}>
+          <div key={topic.title} style={{ borderBottom: `1px solid ${c.bgSurface}0a` }}>
             <button
               onClick={() => setExpanded(expanded === topic.title ? null : topic.title)}
               style={{
@@ -65,21 +69,21 @@ export function KnowledgePanel({ tags }: Props) {
                 border: 'none', cursor: 'pointer', textAlign: 'left',
               }}
             >
-              <span style={{ color: '#cdd6f4', fontSize: 13, fontWeight: 500 }}>{topic.title}</span>
-              <span style={{ color: '#6c7086', fontSize: 11, transform: expanded === topic.title ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▶</span>
+              <span style={{ color: c.textPrimary, fontSize: 13, fontWeight: 500 }}>{topic.title}</span>
+              <span style={{ color: c.textMuted, fontSize: 11, transform: expanded === topic.title ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▶</span>
             </button>
 
             {expanded === topic.title && (
               <div style={{ padding: '0 16px 12px' }}>
-                <p style={{ color: '#a6adc8', fontSize: 12, lineHeight: 1.6, marginBottom: 10 }}>
+                <p style={{ color: c.textSecondary, fontSize: 12, lineHeight: 1.6, marginBottom: 10 }}>
                   {topic.description}
                 </p>
 
                 <div style={{ marginBottom: 10 }}>
-                  <span style={{ color: '#6c7086', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>Syntax</span>
+                  <span style={{ color: c.textMuted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>Syntax</span>
                   <pre style={{
-                    background: '#1e1e2e', padding: '6px 10px', borderRadius: 4,
-                    marginTop: 4, fontSize: 11, color: '#89dceb', overflowX: 'auto',
+                    background: c.bgSurface, padding: '6px 10px', borderRadius: 4,
+                    marginTop: 4, fontSize: 11, color: c.cyan, overflowX: 'auto',
                     fontFamily: 'monospace',
                   }}>
                     {topic.syntax}
@@ -87,11 +91,11 @@ export function KnowledgePanel({ tags }: Props) {
                 </div>
 
                 <div>
-                  <span style={{ color: '#6c7086', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>Examples</span>
+                  <span style={{ color: c.textMuted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>Examples</span>
                   {topic.examples.map((ex, i) => (
                     <pre key={i} style={{
-                      background: '#1e1e2e', padding: '8px 10px', borderRadius: 4,
-                      marginTop: 4, fontSize: 11, color: '#cdd6f4', overflowX: 'auto',
+                      background: c.bgSurface, padding: '8px 10px', borderRadius: 4,
+                      marginTop: 4, fontSize: 11, color: c.textPrimary, overflowX: 'auto',
                       fontFamily: 'monospace', whiteSpace: 'pre-wrap',
                     }}>
                       {ex}
@@ -107,7 +111,7 @@ export function KnowledgePanel({ tags }: Props) {
                         href={link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        style={{ color: '#89b4fa', fontSize: 11, display: 'block' }}
+                        style={{ color: c.blue, fontSize: 11, display: 'block' }}
                       >
                         📎 TypeScript Docs →
                       </a>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import * as Diff from 'diff'
 import { api } from '../api/client'
+import { useStore } from '../store/useStore'
+import { themes } from '../theme'
 import type { CommunitySolution } from '../types'
 
 interface Props {
@@ -9,6 +11,8 @@ interface Props {
 }
 
 export function DiffViewer({ challengeId, userCode }: Props) {
+  const { appTheme } = useStore()
+  const c = themes[appTheme]
   const [solutions, setSolutions] = useState<CommunitySolution[]>([])
   const [selected, setSelected] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -34,14 +38,14 @@ export function DiffViewer({ challengeId, userCode }: Props) {
   const removed = diff ? diff.filter((p) => p.removed).reduce((n, p) => n + (p.count ?? 0), 0) : 0
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#0f0f13' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: c.bgPage }}>
       {/* Header */}
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid #1e1e2e' }}>
+      <div style={{ padding: '12px 16px', borderBottom: `1px solid ${c.bgSurface}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <span style={{ fontSize: 16 }}>🔍</span>
-          <span style={{ color: '#cdd6f4', fontSize: 14, fontWeight: 600 }}>Community Solutions</span>
+          <span style={{ color: c.textPrimary, fontSize: 14, fontWeight: 600 }}>Community Solutions</span>
           {solutions.length > 0 && (
-            <span style={{ color: '#6c7086', fontSize: 11 }}>({solutions.length} found)</span>
+            <span style={{ color: c.textMuted, fontSize: 11 }}>({solutions.length} found)</span>
           )}
         </div>
 
@@ -51,18 +55,18 @@ export function DiffViewer({ challengeId, userCode }: Props) {
               onClick={() => setShowDiff(!showDiff)}
               style={{
                 padding: '3px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
-                background: showDiff ? '#89b4fa22' : 'transparent',
-                border: `1px solid ${showDiff ? '#89b4fa44' : '#313244'}`,
-                color: showDiff ? '#89b4fa' : '#6c7086',
+                background: showDiff ? c.blue + '22' : 'transparent',
+                border: `1px solid ${showDiff ? c.blue + '44' : c.border}`,
+                color: showDiff ? c.blue : c.textMuted,
               }}
             >
               {showDiff ? 'Show Code' : 'Show Diff'}
             </button>
             {showDiff && diff && (
-              <span style={{ fontSize: 11, color: '#6c7086' }}>
-                <span style={{ color: '#a6e3a1' }}>+{added}</span>
+              <span style={{ fontSize: 11, color: c.textMuted }}>
+                <span style={{ color: c.green }}>+{added}</span>
                 {' '}
-                <span style={{ color: '#f38ba8' }}>-{removed}</span>
+                <span style={{ color: c.red }}>-{removed}</span>
                 {' '}
                 <span>{unchanged} same</span>
               </span>
@@ -73,17 +77,17 @@ export function DiffViewer({ challengeId, userCode }: Props) {
 
       {/* Solution selector */}
       {solutions.length > 1 && (
-        <div style={{ padding: '8px 12px', borderBottom: '1px solid #1e1e2e', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+        <div style={{ padding: '8px 12px', borderBottom: `1px solid ${c.bgSurface}`, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {solutions.map((s, i) => (
             <button
               key={s.id}
               onClick={() => setSelected(i)}
               style={{
                 padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
-                background: selected === i ? '#313244' : 'transparent',
+                background: selected === i ? c.border : 'transparent',
                 border: '1px solid',
-                borderColor: selected === i ? '#89b4fa44' : '#313244',
-                color: selected === i ? '#cdd6f4' : '#6c7086',
+                borderColor: selected === i ? c.blue + '44' : c.border,
+                color: selected === i ? c.textPrimary : c.textMuted,
               }}
             >
               {s.author ? s.author.split('/').pop() : `Solution ${i + 1}`}
@@ -95,22 +99,22 @@ export function DiffViewer({ challengeId, userCode }: Props) {
       {/* Content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: 12 }}>
         {loading && (
-          <div style={{ color: '#6c7086', fontSize: 13, padding: 8 }}>Loading solutions...</div>
+          <div style={{ color: c.textMuted, fontSize: 13, padding: 8 }}>Loading solutions...</div>
         )}
 
         {!loading && solutions.length === 0 && (
-          <div style={{ color: '#6c7086', fontSize: 13, padding: 8, lineHeight: 1.6 }}>
+          <div style={{ color: c.textMuted, fontSize: 13, padding: 8, lineHeight: 1.6 }}>
             No community solutions found yet.
             <br />
-            <span style={{ fontSize: 12 }}>Run <code style={{ background: '#1e1e2e', padding: '1px 4px', borderRadius: 3 }}>bun src/scripts/fetch-solutions.ts</code> to bulk import from GitHub.</span>
+            <span style={{ fontSize: 12 }}>Run <code style={{ background: c.bgSurface, padding: '1px 4px', borderRadius: 3 }}>bun src/scripts/fetch-solutions.ts</code> to bulk import from GitHub.</span>
           </div>
         )}
 
         {!loading && currentSolution && !showDiff && (
           <pre style={{
-            background: '#1e1e2e', borderRadius: 6, padding: '10px 14px',
+            background: c.bgSurface, borderRadius: 6, padding: '10px 14px',
             overflowX: 'auto', fontSize: 12, lineHeight: 1.6,
-            color: '#cdd6f4', fontFamily: 'monospace',
+            color: c.textPrimary, fontFamily: 'monospace',
           }}>
             <code>{currentSolution.code}</code>
           </pre>
@@ -122,10 +126,10 @@ export function DiffViewer({ challengeId, userCode }: Props) {
               <div
                 key={i}
                 style={{
-                  background: part.added ? '#a6e3a111' : part.removed ? '#f38ba811' : 'transparent',
-                  borderLeft: `3px solid ${part.added ? '#a6e3a1' : part.removed ? '#f38ba8' : 'transparent'}`,
+                  background: part.added ? c.green + '11' : part.removed ? c.red + '11' : 'transparent',
+                  borderLeft: `3px solid ${part.added ? c.green : part.removed ? c.red : 'transparent'}`,
                   padding: '0 8px',
-                  color: part.added ? '#a6e3a1' : part.removed ? '#f38ba8' : '#585b70',
+                  color: part.added ? c.green : part.removed ? c.red : c.textFaint,
                   whiteSpace: 'pre-wrap',
                 }}
               >
@@ -141,7 +145,7 @@ export function DiffViewer({ challengeId, userCode }: Props) {
               href={currentSolution.url}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: '#89b4fa', fontSize: 12 }}
+              style={{ color: c.blue, fontSize: 12 }}
             >
               View on GitHub →
             </a>

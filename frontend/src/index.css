@@ -12,6 +12,11 @@ html, body, #root {
   color: #cdd6f4;
 }
 
+[data-theme="light"] {
+  background: #eff1f5;
+  color: #4c4f69;
+}
+
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -25,6 +30,13 @@ html, body, #root {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #45475a;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #ccd0da;
+}
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #bcc0cc;
 }
 
 button {

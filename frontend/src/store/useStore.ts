@@ -1,10 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ChallengeMeta, ChallengeDetail, TypeCheckResult } from '../types'
+import type { Theme } from '../theme'
 
 type View = 'dashboard' | 'list' | 'challenge'
 
 interface AppStore {
+  // Theme
+  appTheme: Theme
+  toggleTheme: () => void
+
   // Navigation
   view: View
   currentChallengeId: string | null
@@ -46,6 +51,10 @@ interface AppStore {
 export const useStore = create<AppStore>()(
   persist(
     (set, get) => ({
+      appTheme: 'dark' as Theme,
+      toggleTheme: () =>
+        set((s) => ({ appTheme: s.appTheme === 'dark' ? 'light' : 'dark' })),
+
       view: 'dashboard',
       currentChallengeId: null,
       challenges: [],
@@ -127,7 +136,7 @@ export const useStore = create<AppStore>()(
     }),
     {
       name: 'tc-practice',
-      partialize: (s) => ({ codeMap: s.codeMap }),
+      partialize: (s) => ({ codeMap: s.codeMap, appTheme: s.appTheme }),
     }
   )
 )

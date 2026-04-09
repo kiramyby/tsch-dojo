@@ -4,6 +4,7 @@ import { AIHintPanel } from './AIHintPanel'
 import { DiffViewer } from './DiffViewer'
 import { KnowledgePanel } from './KnowledgePanel'
 import { useStore } from '../store/useStore'
+import { themes } from '../theme'
 import { api } from '../api/client'
 import type { Difficulty } from '../types'
 
@@ -39,7 +40,9 @@ export function ChallengeEditor() {
     setRightPanel,
     setView,
     updateChallengeProgress,
+    appTheme,
   } = useStore()
+  const c = themes[appTheme]
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -135,15 +138,15 @@ export function ChallengeEditor() {
   const solved = challenge.progress.status === 'completed'
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#0f0f13' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: c.bgPage }}>
       {/* Top bar */}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px',
-        height: 44, borderBottom: '1px solid #1e1e2e', flexShrink: 0,
+        height: 44, borderBottom: `1px solid ${c.bgSurface}`, flexShrink: 0,
       }}>
         <button
           onClick={() => { stopTimer(); setView('list') }}
-          style={{ background: 'none', border: 'none', color: '#6c7086', cursor: 'pointer', fontSize: 16, padding: '0 4px' }}
+          style={{ background: 'none', border: 'none', color: c.textMuted, cursor: 'pointer', fontSize: 16, padding: '0 4px' }}
         >
           ←
         </button>
@@ -157,13 +160,13 @@ export function ChallengeEditor() {
           }}>
             {challenge.difficulty}
           </span>
-          <span style={{ color: '#cdd6f4', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ color: c.textPrimary, fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {challenge.title}
           </span>
           {challenge.tags.map((tag) => (
             <span key={tag} style={{
               padding: '1px 6px', borderRadius: 10, fontSize: 10,
-              background: '#89b4fa14', color: '#89b4fa88', flexShrink: 0,
+              background: c.blue + '14', color: c.blue + '88', flexShrink: 0,
             }}>{tag}</span>
           ))}
         </div>
@@ -171,7 +174,7 @@ export function ChallengeEditor() {
         {/* Timer */}
         <div style={{
           fontFamily: 'monospace', fontSize: 13,
-          color: timerRunning ? '#a6e3a1' : '#6c7086',
+          color: timerRunning ? c.green : c.textMuted,
           minWidth: 50, textAlign: 'right',
         }}>
           {formatTime(timerSeconds)}
@@ -179,7 +182,7 @@ export function ChallengeEditor() {
 
         {/* Attempts badge */}
         {challenge.progress.attempts > 0 && (
-          <span style={{ color: '#6c7086', fontSize: 11 }}>
+          <span style={{ color: c.textMuted, fontSize: 11 }}>
             ×{challenge.progress.attempts}
           </span>
         )}
@@ -192,9 +195,9 @@ export function ChallengeEditor() {
           disabled={isChecking}
           style={{
             padding: '5px 14px', borderRadius: 6, fontSize: 13, cursor: 'pointer',
-            background: isChecking ? '#313244' : '#a6e3a122',
-            border: `1px solid ${isChecking ? '#45475a' : '#a6e3a144'}`,
-            color: isChecking ? '#6c7086' : '#a6e3a1',
+            background: isChecking ? c.border : c.green + '22',
+            border: `1px solid ${isChecking ? c.borderStrong : c.green + '44'}`,
+            color: isChecking ? c.textMuted : c.green,
             fontWeight: 500,
           }}
         >
@@ -215,18 +218,18 @@ export function ChallengeEditor() {
           </div>
 
           {/* Test cases panel (collapsible) */}
-          <div style={{ flexShrink: 0, borderTop: '1px solid #1e1e2e' }}>
-            <details style={{ background: '#0d0d10' }}>
+          <div style={{ flexShrink: 0, borderTop: `1px solid ${c.bgSurface}` }}>
+            <details style={{ background: c.bgDeep }}>
               <summary style={{
-                padding: '6px 16px', cursor: 'pointer', color: '#6c7086', fontSize: 12,
+                padding: '6px 16px', cursor: 'pointer', color: c.textMuted, fontSize: 12,
                 userSelect: 'none', listStyle: 'none', display: 'flex', alignItems: 'center', gap: 6,
               }}>
                 <span>▸ Test Cases</span>
                 {typeCheckResult && (
                   <span style={{
                     padding: '1px 8px', borderRadius: 10, fontSize: 11,
-                    background: typeCheckResult.passed ? '#a6e3a122' : '#f38ba822',
-                    color: typeCheckResult.passed ? '#a6e3a1' : '#f38ba8',
+                    background: typeCheckResult.passed ? c.green + '22' : c.red + '22',
+                    color: typeCheckResult.passed ? c.green : c.red,
                   }}>
                     {typeCheckResult.passed ? '✓ All passed' : `✗ ${typeCheckResult.errors.length} error(s)`}
                   </span>
@@ -234,7 +237,7 @@ export function ChallengeEditor() {
               </summary>
               <div style={{ padding: '0 16px 12px', maxHeight: 180, overflowY: 'auto' }}>
                 <pre style={{
-                  color: '#585b70', fontSize: 12, lineHeight: 1.6,
+                  color: c.textFaint, fontSize: 12, lineHeight: 1.6,
                   fontFamily: 'monospace', whiteSpace: 'pre-wrap',
                 }}>
                   {challenge.testCases}
@@ -244,8 +247,8 @@ export function ChallengeEditor() {
                     {typeCheckResult.errors.map((e, i) => (
                       <div key={i} style={{
                         padding: '4px 10px', marginBottom: 4, borderRadius: 4,
-                        background: '#f38ba811', borderLeft: '3px solid #f38ba8',
-                        color: '#f38ba8', fontSize: 11, fontFamily: 'monospace',
+                        background: c.red + '11', borderLeft: `3px solid ${c.red}`,
+                        color: c.red, fontSize: 11, fontFamily: 'monospace',
                       }}>
                         [{e.file}:{e.line}:{e.col}] TS{e.code}: {e.message}
                       </div>
@@ -262,7 +265,7 @@ export function ChallengeEditor() {
           {/* Panel toggle buttons */}
           <div style={{
             display: 'flex', flexDirection: 'column', gap: 4, padding: '8px 6px',
-            borderLeft: '1px solid #1e1e2e', background: '#0d0d10',
+            borderLeft: `1px solid ${c.bgSurface}`, background: c.bgDeep,
           }}>
             {([
               { key: 'knowledge', icon: '📚', label: 'Docs' },
@@ -276,9 +279,9 @@ export function ChallengeEditor() {
                 title={label}
                 style={{
                   width: 36, height: 36, borderRadius: 6, border: 'none',
-                  background: rightPanel === key ? '#1e1e2e' : 'transparent',
+                  background: rightPanel === key ? c.bgSurface : 'transparent',
                   cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  outline: rightPanel === key ? '1px solid #313244' : 'none',
+                  outline: rightPanel === key ? `1px solid ${c.border}` : 'none',
                 }}
               >
                 {icon}
@@ -288,7 +291,7 @@ export function ChallengeEditor() {
 
           {/* Panel content */}
           {rightPanel && (
-            <div style={{ width: 320, borderLeft: '1px solid #1e1e2e', overflow: 'hidden' }}>
+            <div style={{ width: 320, borderLeft: `1px solid ${c.bgSurface}`, overflow: 'hidden' }}>
               {rightPanel === 'knowledge' && <KnowledgePanel tags={challenge.tags} />}
               {rightPanel === 'hint' && (
                 <AIHintPanel challenge={challenge} currentCode={code} mode="hint" />

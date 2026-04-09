@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useStore } from '../store/useStore'
+import { themes } from '../theme'
 import { api } from '../api/client'
 import type { ChallengeMeta, Difficulty, ChallengeStatus } from '../types'
 
@@ -18,42 +19,43 @@ const STATUS_ICON: Record<ChallengeStatus, string> = {
 }
 
 export function ChallengeList() {
-  const { challenges, setCurrentChallenge, setView, currentChallengeId } = useStore()
+  const { challenges, setCurrentChallenge, setView, currentChallengeId, appTheme } = useStore()
+  const c = themes[appTheme]
   const [search, setSearch] = useState('')
   const [filterDifficulty, setFilterDifficulty] = useState<Difficulty | 'all'>('all')
   const [filterStatus, setFilterStatus] = useState<ChallengeStatus | 'all'>('all')
 
   const filtered = useMemo(() => {
-    return challenges.filter((c) => {
+    return challenges.filter((ch) => {
       const matchSearch =
         !search ||
-        c.title.toLowerCase().includes(search.toLowerCase()) ||
-        c.tags.some((t) => t.includes(search.toLowerCase()))
-      const matchDiff = filterDifficulty === 'all' || c.difficulty === filterDifficulty
-      const matchStatus = filterStatus === 'all' || c.progress.status === filterStatus
+        ch.title.toLowerCase().includes(search.toLowerCase()) ||
+        ch.tags.some((t) => t.includes(search.toLowerCase()))
+      const matchDiff = filterDifficulty === 'all' || ch.difficulty === filterDifficulty
+      const matchStatus = filterStatus === 'all' || ch.progress.status === filterStatus
       return matchSearch && matchDiff && matchStatus
     })
   }, [challenges, search, filterDifficulty, filterStatus])
 
-  async function openChallenge(c: ChallengeMeta) {
-    const detail = await api.challenges.get(c.id)
+  async function openChallenge(ch: ChallengeMeta) {
+    const detail = await api.challenges.get(ch.id)
     setCurrentChallenge(detail)
     setView('challenge')
   }
 
   const stats = useMemo(() => ({
     total: challenges.length,
-    completed: challenges.filter((c) => c.progress.status === 'completed').length,
-    inProgress: challenges.filter((c) => c.progress.status === 'in_progress').length,
+    completed: challenges.filter((ch) => ch.progress.status === 'completed').length,
+    inProgress: challenges.filter((ch) => ch.progress.status === 'in_progress').length,
   }), [challenges])
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#0f0f13' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: c.bgPage }}>
       {/* Header */}
-      <div style={{ padding: '16px', borderBottom: '1px solid #1e1e2e' }}>
+      <div style={{ padding: '16px', borderBottom: `1px solid ${c.bgSurface}` }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <h2 style={{ color: '#cdd6f4', fontSize: 16, fontWeight: 600 }}>Challenges</h2>
-          <span style={{ color: '#6c7086', fontSize: 12 }}>
+          <h2 style={{ color: c.textPrimary, fontSize: 16, fontWeight: 600 }}>Challenges</h2>
+          <span style={{ color: c.textMuted, fontSize: 12 }}>
             {stats.completed}/{stats.total} done
           </span>
         </div>
@@ -64,8 +66,8 @@ export function ChallengeList() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search title / tag..."
           style={{
-            width: '100%', padding: '6px 10px', background: '#1e1e2e',
-            border: '1px solid #313244', borderRadius: 6, color: '#cdd6f4',
+            width: '100%', padding: '6px 10px', background: c.bgSurface,
+            border: `1px solid ${c.border}`, borderRadius: 6, color: c.textPrimary,
             fontSize: 13, marginBottom: 8, outline: 'none',
           }}
         />
@@ -79,9 +81,9 @@ export function ChallengeList() {
               style={{
                 padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
                 border: '1px solid',
-                borderColor: filterDifficulty === d ? (d === 'all' ? '#cdd6f4' : DIFFICULTY_COLOR[d as Difficulty]) : '#313244',
-                background: filterDifficulty === d ? (d === 'all' ? '#313244' : DIFFICULTY_COLOR[d as Difficulty] + '22') : 'transparent',
-                color: d === 'all' ? '#cdd6f4' : DIFFICULTY_COLOR[d as Difficulty],
+                borderColor: filterDifficulty === d ? (d === 'all' ? c.textPrimary : DIFFICULTY_COLOR[d as Difficulty]) : c.border,
+                background: filterDifficulty === d ? (d === 'all' ? c.border : DIFFICULTY_COLOR[d as Difficulty] + '22') : 'transparent',
+                color: d === 'all' ? c.textPrimary : DIFFICULTY_COLOR[d as Difficulty],
               }}
             >
               {d}
@@ -98,9 +100,9 @@ export function ChallengeList() {
               style={{
                 padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer',
                 border: '1px solid',
-                borderColor: filterStatus === s ? '#89b4fa' : '#313244',
-                background: filterStatus === s ? '#89b4fa22' : 'transparent',
-                color: '#a6adc8',
+                borderColor: filterStatus === s ? c.blue : c.border,
+                background: filterStatus === s ? c.blue + '22' : 'transparent',
+                color: c.textSecondary,
               }}
             >
               {s === 'all' ? 'all' : STATUS_ICON[s]} {s === 'not_started' ? 'new' : s === 'in_progress' ? 'wip' : s === 'completed' ? 'done' : ''}
@@ -111,47 +113,47 @@ export function ChallengeList() {
 
       {/* List */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-        {filtered.map((c) => (
+        {filtered.map((ch) => (
           <button
-            key={c.id}
-            onClick={() => openChallenge(c)}
+            key={ch.id}
+            onClick={() => openChallenge(ch)}
             style={{
               display: 'flex', alignItems: 'center', width: '100%',
-              padding: '8px 16px', background: currentChallengeId === c.id ? '#1e1e2e' : 'transparent',
+              padding: '8px 16px', background: currentChallengeId === ch.id ? c.bgSurface : 'transparent',
               border: 'none', cursor: 'pointer', textAlign: 'left',
-              borderLeft: currentChallengeId === c.id ? `2px solid ${DIFFICULTY_COLOR[c.difficulty]}` : '2px solid transparent',
+              borderLeft: currentChallengeId === ch.id ? `2px solid ${DIFFICULTY_COLOR[ch.difficulty]}` : '2px solid transparent',
               transition: 'background 0.1s',
             }}
             onMouseEnter={(e) => {
-              if (currentChallengeId !== c.id)
-                (e.currentTarget as HTMLButtonElement).style.background = '#161622'
+              if (currentChallengeId !== ch.id)
+                (e.currentTarget as HTMLButtonElement).style.background = c.bgHover
             }}
             onMouseLeave={(e) => {
-              if (currentChallengeId !== c.id)
+              if (currentChallengeId !== ch.id)
                 (e.currentTarget as HTMLButtonElement).style.background = 'transparent'
             }}
           >
-            <span style={{ color: '#6c7086', fontSize: 11, width: 22, flexShrink: 0 }}>
-              {STATUS_ICON[c.progress.status]}
+            <span style={{ color: c.textMuted, fontSize: 11, width: 22, flexShrink: 0 }}>
+              {STATUS_ICON[ch.progress.status]}
             </span>
-            <span style={{ color: '#6c7086', fontSize: 10, width: 36, flexShrink: 0 }}>
-              #{String(c.num).padStart(4, '0')}
+            <span style={{ color: c.textMuted, fontSize: 10, width: 36, flexShrink: 0 }}>
+              #{String(ch.num).padStart(4, '0')}
             </span>
-            <span style={{ flex: 1, color: '#cdd6f4', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {c.title}
+            <span style={{ flex: 1, color: c.textPrimary, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {ch.title}
             </span>
             <span style={{
-              color: DIFFICULTY_COLOR[c.difficulty], fontSize: 10,
+              color: DIFFICULTY_COLOR[ch.difficulty], fontSize: 10,
               padding: '1px 5px', borderRadius: 3,
-              background: DIFFICULTY_COLOR[c.difficulty] + '18',
+              background: DIFFICULTY_COLOR[ch.difficulty] + '18',
               flexShrink: 0, marginLeft: 6,
             }}>
-              {c.difficulty[0].toUpperCase()}
+              {ch.difficulty[0].toUpperCase()}
             </span>
           </button>
         ))}
         {filtered.length === 0 && (
-          <div style={{ padding: 20, textAlign: 'center', color: '#6c7086', fontSize: 13 }}>
+          <div style={{ padding: 20, textAlign: 'center', color: c.textMuted, fontSize: 13 }}>
             No challenges found
           </div>
         )}
