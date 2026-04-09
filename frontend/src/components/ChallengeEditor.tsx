@@ -57,10 +57,11 @@ export function ChallengeEditor() {
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
   }, [timerRunning, tickTimer])
 
-  // Auto-start timer when opening challenge
+  // Start timer when opening a challenge; stop and save on unmount
   useEffect(() => {
-    if (!timerRunning) startTimer()
+    startTimer()
     return () => { stopTimer() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [challenge.id])
 
   // Auto-save progress periodically

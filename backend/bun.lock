@@ -5,8 +5,8 @@
     "": {
       "name": "type-challenges-backend",
       "dependencies": {
-        "@elysiajs/cors": "^1.4.1",
-        "elysia": "^1.4.28",
+        "@elysiajs/cors": "^1.2.0",
+        "elysia": "^1.2.0",
         "js-yaml": "^4.1.0",
         "marked": "^12.0.0",
         "openai": "^4.47.1",

@@ -1,50 +1,47 @@
 /**
- * Fetch community solutions from GitHub via search API.
- * Searches for TypeScript files in popular type-challenges solution repos.
+ * Bulk-fetch community solutions from type-challenges GitHub Issues.
+ * Uses the shared lib/github-solutions module for fetching logic.
  *
- * Usage: GITHUB_TOKEN=xxx tsx src/scripts/fetch-solutions.ts [challenge-id]
+ * Usage:
+ *   GITHUB_TOKEN=ghp_xxx bun src/scripts/fetch-solutions.ts [filter]
+ *
+ * Examples:
+ *   GITHUB_TOKEN=xxx bun src/scripts/fetch-solutions.ts         # all challenges
+ *   GITHUB_TOKEN=xxx bun src/scripts/fetch-solutions.ts 00004   # filter by id/slug
  */
 
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { fetchIssueSolutions } from '../lib/github-solutions.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN
-const API_BASE = 'https://api.github.com'
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:3001'
+const QUESTIONS_DIR =
+  process.env.QUESTIONS_DIR || path.join(__dirname, '../../../../questions')
 
-const headers: Record<string, string> = {
-  Accept: 'application/vnd.github.v3+json',
-  'User-Agent': 'type-challenges-practice',
-}
-if (GITHUB_TOKEN) headers['Authorization'] = `Bearer ${GITHUB_TOKEN}`
+// ── Helpers ────────────────────────────────────────────────────────────────
 
-async function sleep(ms: number) {
+function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-async function ghFetch(url: string) {
-  const res = await fetch(url, { headers })
-  if (res.status === 403) {
-    console.warn('Rate limited, sleeping 60s...')
-    await sleep(60000)
-    return ghFetch(url)
-  }
-  if (!res.ok) throw new Error(`GitHub API ${res.status}: ${url}`)
-  return res.json()
-}
-
-interface ChallengeInfo {
+interface Challenge {
   id: string
   num: number
   difficulty: string
   slug: string
 }
 
-function parseChallenges(questionsDir: string): ChallengeInfo[] {
+function loadChallenges(): Challenge[] {
+  if (!fs.existsSync(QUESTIONS_DIR)) {
+    console.error(`Questions dir not found: ${QUESTIONS_DIR}`)
+    process.exit(1)
+  }
   return fs
-    .readdirSync(questionsDir)
+    .readdirSync(QUESTIONS_DIR)
     .filter((d) => /^\d+-\w+-/.test(d))
     .map((d) => {
       const [numStr, difficulty, ...slugParts] = d.split('-')
@@ -53,100 +50,80 @@ function parseChallenges(questionsDir: string): ChallengeInfo[] {
     .sort((a, b) => a.num - b.num)
 }
 
-/**
- * Search GitHub for solution files by querying the type-challenges discussions
- * and known solution repositories.
- *
- * Strategy: Search for files matching the challenge number in known repos.
- */
-async function fetchSolutionsForChallenge(
-  challenge: ChallengeInfo,
-  backendUrl: string
-): Promise<void> {
-  const query = `${challenge.num} ${challenge.slug} typescript type language:TypeScript`
-
-  try {
-    // Search code on GitHub
-    const searchUrl = `${API_BASE}/search/code?q=${encodeURIComponent(
-      `${challenge.slug} in:path type-challenges language:TypeScript`
-    )}&per_page=10&sort=indexed`
-
-    const data = (await ghFetch(searchUrl)) as {
-      items: Array<{
-        html_url: string
-        url: string
-        repository: { full_name: string; stargazers_count?: number }
-      }>
-    }
-
-    const solutions: Array<{ code: string; author: string; url: string; votes: number }> = []
-
-    for (const item of (data.items || []).slice(0, 5)) {
-      try {
-        const rawUrl = item.url
-          .replace('https://api.github.com/repos', 'https://raw.githubusercontent.com')
-          .replace('/contents/', '/')
-
-        const res = await fetch(rawUrl)
-        if (!res.ok) continue
-        const code = await res.text()
-
-        // Only include if it looks like a type solution (not just any TS file)
-        if (!code.includes('type ') && !code.includes('interface ')) continue
-        if (code.length > 5000) continue // Skip huge files
-
-        solutions.push({
-          code: code.trim(),
-          author: item.repository.full_name,
-          url: item.html_url,
-          votes: 0,
-        })
-      } catch {
-        // Skip this item
-      }
-    }
-
-    if (solutions.length > 0) {
-      const res = await fetch(`${backendUrl}/api/solutions/import`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ challengeId: challenge.id, solutions }),
-      })
-      const result = (await res.json()) as { inserted: number }
-      console.log(`  ${challenge.id}: imported ${result.inserted} solutions`)
-    } else {
-      console.log(`  ${challenge.id}: no solutions found`)
-    }
-  } catch (err) {
-    console.error(`  ${challenge.id}: error - ${err}`)
-  }
+async function importSolutions(
+  challengeId: string,
+  solutions: Awaited<ReturnType<typeof fetchIssueSolutions>>
+) {
+  const res = await fetch(`${BACKEND_URL}/api/solutions/import`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ challengeId, solutions }),
+  })
+  if (!res.ok) throw new Error(`import failed: ${res.status}`)
+  return (await res.json()) as { inserted: number }
 }
 
+async function checkRateLimit() {
+  try {
+    const res = await fetch('https://api.github.com/rate_limit', {
+      headers: {
+        'User-Agent': 'tsch-dojo',
+        ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
+      },
+    })
+    const data = (await res.json()) as { rate: { remaining: number; limit: number; reset: number } }
+    const { remaining, limit, reset } = data.rate
+    const resetsIn = Math.ceil((reset * 1000 - Date.now()) / 60_000)
+    console.log(`  Rate limit: ${remaining}/${limit} remaining (resets in ${resetsIn}m)`)
+    if (remaining < 20) {
+      console.error('  ⚠️  Too few requests remaining. Wait or provide a GitHub token.')
+      process.exit(1)
+    }
+  } catch {}
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────
+
 async function main() {
-  const questionsDir =
-    process.env.QUESTIONS_DIR ||
-    path.join(__dirname, '../../../../questions')
+  const filter = process.argv[2]
+  const all = loadChallenges()
+  const targets = filter
+    ? all.filter((c) => c.id.includes(filter) || c.slug.includes(filter))
+    : all
 
-  const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001'
-  const targetId = process.argv[2] // Optional: fetch for specific challenge
+  console.log(`\ntsch-dojo — bulk solution fetcher`)
+  console.log(`Challenges: ${targets.length} | Backend: ${BACKEND_URL}`)
+  console.log(GITHUB_TOKEN ? '🔑 Token provided' : '⚠️  No token (60 req/h limit)\n')
 
-  if (!fs.existsSync(questionsDir)) {
-    console.error(`Questions dir not found: ${questionsDir}`)
-    process.exit(1)
-  }
+  await checkRateLimit()
 
-  const challenges = parseChallenges(questionsDir)
-  const targets = targetId ? challenges.filter((c) => c.id.includes(targetId)) : challenges
-
-  console.log(`Fetching solutions for ${targets.length} challenges...`)
-  console.log(GITHUB_TOKEN ? 'Using GitHub token' : 'No token - rate limits apply')
+  let totalImported = 0
+  let notFound = 0
 
   for (const challenge of targets) {
-    await fetchSolutionsForChallenge(challenge, backendUrl)
-    await sleep(1500) // Respect rate limits
+    process.stdout.write(`  #${String(challenge.num).padStart(5, '0')} ${challenge.slug} ... `)
+
+    try {
+      const solutions = await fetchIssueSolutions(challenge.num)
+
+      if (solutions.length === 0) {
+        process.stdout.write('—\n')
+        notFound++
+      } else {
+        const result = await importSolutions(challenge.id, solutions)
+        process.stdout.write(`✓ ${result.inserted} (top 👍 ${solutions[0]?.votes ?? 0})\n`)
+        totalImported += result.inserted
+      }
+    } catch (err) {
+      const msg = String(err)
+      process.stdout.write(msg.includes('404') ? 'no issue\n' : `✗ ${msg}\n`)
+      notFound++
+    }
+
+    await sleep(GITHUB_TOKEN ? 400 : 2500)
   }
 
-  console.log('Done.')
+  console.log(`\n✅ Done: ${totalImported} imported, ${notFound} without solutions.`)
 }
 
 main().catch(console.error)
