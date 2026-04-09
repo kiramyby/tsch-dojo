@@ -1,12 +1,17 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import { MonacoEditor } from './MonacoEditor'
 import { AIHintPanel } from './AIHintPanel'
 import { DiffViewer } from './DiffViewer'
 import { KnowledgePanel } from './KnowledgePanel'
+import { Resizer } from './Resizer'
 import { useStore } from '../store/useStore'
 import { themes } from '../theme'
 import { api } from '../api/client'
 import type { Difficulty } from '../types'
+
+function clamp(v: number, min: number, max: number) {
+  return Math.min(Math.max(v, min), max)
+}
 
 const DIFFICULTY_COLOR: Record<Difficulty, string> = {
   warm: '#4ade80',
@@ -43,6 +48,10 @@ export function ChallengeEditor() {
     appTheme,
   } = useStore()
   const c = themes[appTheme]
+
+  const [rightPanelWidth, setRightPanelWidth] = useState(320)
+  const [testCasesHeight, setTestCasesHeight] = useState(160)
+  const [testCasesOpen, setTestCasesOpen] = useState(false)
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -207,7 +216,7 @@ export function ChallengeEditor() {
 
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {/* Main editor area */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 300 }}>
           {/* Editor */}
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <MonacoEditor
@@ -217,46 +226,60 @@ export function ChallengeEditor() {
             />
           </div>
 
-          {/* Test cases panel (collapsible) */}
-          <div style={{ flexShrink: 0, borderTop: `1px solid ${c.bgSurface}` }}>
-            <details style={{ background: c.bgDeep }}>
-              <summary style={{
-                padding: '6px 16px', cursor: 'pointer', color: c.textMuted, fontSize: 12,
-                userSelect: 'none', listStyle: 'none', display: 'flex', alignItems: 'center', gap: 6,
-              }}>
-                <span>▸ Test Cases</span>
-                {typeCheckResult && (
-                  <span style={{
-                    padding: '1px 8px', borderRadius: 10, fontSize: 11,
-                    background: typeCheckResult.passed ? c.green + '22' : c.red + '22',
-                    color: typeCheckResult.passed ? c.green : c.red,
-                  }}>
-                    {typeCheckResult.passed ? '✓ All passed' : `✗ ${typeCheckResult.errors.length} error(s)`}
-                  </span>
-                )}
-              </summary>
-              <div style={{ padding: '0 16px 12px', maxHeight: 180, overflowY: 'auto' }}>
-                <pre style={{
-                  color: c.textFaint, fontSize: 12, lineHeight: 1.6,
-                  fontFamily: 'monospace', whiteSpace: 'pre-wrap',
+          {/* Test cases panel (resizable) */}
+          <div style={{ flexShrink: 0 }}>
+            {/* Header */}
+            <div
+              onClick={() => setTestCasesOpen((o) => !o)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '6px 16px', cursor: 'pointer', background: c.bgDeep,
+                borderTop: `1px solid ${c.bgSurface}`, userSelect: 'none',
+              }}
+            >
+              <span style={{ color: c.textMuted, fontSize: 12 }}>
+                {testCasesOpen ? '▾' : '▸'} Test Cases
+              </span>
+              {typeCheckResult && (
+                <span style={{
+                  padding: '1px 8px', borderRadius: 10, fontSize: 11,
+                  background: typeCheckResult.passed ? c.green + '22' : c.red + '22',
+                  color: typeCheckResult.passed ? c.green : c.red,
                 }}>
-                  {challenge.testCases}
-                </pre>
-                {typeCheckResult && !typeCheckResult.passed && (
-                  <div style={{ marginTop: 8 }}>
-                    {typeCheckResult.errors.map((e, i) => (
-                      <div key={i} style={{
-                        padding: '4px 10px', marginBottom: 4, borderRadius: 4,
-                        background: c.red + '11', borderLeft: `3px solid ${c.red}`,
-                        color: c.red, fontSize: 11, fontFamily: 'monospace',
-                      }}>
-                        [{e.file}:{e.line}:{e.col}] TS{e.code}: {e.message}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </details>
+                  {typeCheckResult.passed ? '✓ All passed' : `✗ ${typeCheckResult.errors.length} error(s)`}
+                </span>
+              )}
+            </div>
+
+            {testCasesOpen && (
+              <>
+                <Resizer
+                  direction="vertical"
+                  onResize={(delta) => setTestCasesHeight((h) => clamp(h - delta, 60, 400))}
+                />
+                <div style={{ height: testCasesHeight, overflowY: 'auto', background: c.bgDeep, padding: '0 16px 12px' }}>
+                  <pre style={{
+                    color: c.textFaint, fontSize: 12, lineHeight: 1.6,
+                    fontFamily: 'monospace', whiteSpace: 'pre-wrap', paddingTop: 8,
+                  }}>
+                    {challenge.testCases}
+                  </pre>
+                  {typeCheckResult && !typeCheckResult.passed && (
+                    <div style={{ marginTop: 8 }}>
+                      {typeCheckResult.errors.map((e, i) => (
+                        <div key={i} style={{
+                          padding: '4px 10px', marginBottom: 4, borderRadius: 4,
+                          background: c.red + '11', borderLeft: `3px solid ${c.red}`,
+                          color: c.red, fontSize: 11, fontFamily: 'monospace',
+                        }}>
+                          [{e.file}:{e.line}:{e.col}] TS{e.code}: {e.message}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -289,20 +312,26 @@ export function ChallengeEditor() {
             ))}
           </div>
 
-          {/* Panel content */}
+          {/* Resizer + panel content */}
           {rightPanel && (
-            <div style={{ width: 320, borderLeft: `1px solid ${c.bgSurface}`, overflow: 'hidden' }}>
-              {rightPanel === 'knowledge' && <KnowledgePanel tags={challenge.tags} />}
-              {rightPanel === 'hint' && (
-                <AIHintPanel challenge={challenge} currentCode={code} mode="hint" />
-              )}
-              {rightPanel === 'diff' && (
-                <DiffViewer challengeId={challenge.id} userCode={code} />
-              )}
-              {rightPanel === 'explain' && (
-                <AIHintPanel challenge={challenge} currentCode={code} mode="explain" />
-              )}
-            </div>
+            <>
+              <Resizer
+                direction="horizontal"
+                onResize={(delta) => setRightPanelWidth((w) => clamp(w - delta, 200, 600))}
+              />
+              <div style={{ width: rightPanelWidth, overflow: 'hidden' }}>
+                {rightPanel === 'knowledge' && <KnowledgePanel tags={challenge.tags} />}
+                {rightPanel === 'hint' && (
+                  <AIHintPanel challenge={challenge} currentCode={code} mode="hint" />
+                )}
+                {rightPanel === 'diff' && (
+                  <DiffViewer challengeId={challenge.id} userCode={code} />
+                )}
+                {rightPanel === 'explain' && (
+                  <AIHintPanel challenge={challenge} currentCode={code} mode="explain" />
+                )}
+              </div>
+            </>
           )}
         </div>
       </div>
