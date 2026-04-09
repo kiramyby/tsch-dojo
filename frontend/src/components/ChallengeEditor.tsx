@@ -41,6 +41,7 @@ export function ChallengeEditor() {
     startTimer,
     stopTimer,
     tickTimer,
+    resetTimer,
     rightPanel,
     setRightPanel,
     setView,
@@ -180,13 +181,42 @@ export function ChallengeEditor() {
           ))}
         </div>
 
-        {/* Timer */}
-        <div style={{
-          fontFamily: 'monospace', fontSize: 13,
-          color: timerRunning ? c.green : c.textMuted,
-          minWidth: 50, textAlign: 'right',
-        }}>
-          {formatTime(timerSeconds)}
+        {/* Timer + pause + reset */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <button
+            onClick={() => timerRunning ? stopTimer() : startTimer()}
+            title={timerRunning ? 'Pause timer' : 'Resume timer'}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 5,
+              background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px', borderRadius: 4,
+            }}
+          >
+            <span style={{ fontSize: 11, color: c.textMuted }}>
+              {timerRunning ? '⏸' : '▶'}
+            </span>
+            <span style={{
+              fontFamily: 'monospace', fontSize: 13,
+              color: timerRunning ? c.green : c.textMuted,
+              minWidth: 44,
+            }}>
+              {formatTime(timerSeconds)}
+            </span>
+          </button>
+          {timerSeconds > 0 && (
+            <button
+              onClick={resetTimer}
+              title="Reset timer"
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: c.textFaint, fontSize: 11, padding: '2px 4px', borderRadius: 4,
+                lineHeight: 1,
+              }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.color = c.red }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.color = c.textFaint }}
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* Attempts badge */}
