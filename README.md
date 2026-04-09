@@ -1,5 +1,7 @@
 # tsch-dojo
 
+> WIP
+
 A self-hosted practice environment for [type-challenges](https://github.com/type-challenges/type-challenges) — with progress tracking, AI hints, community solution diffs, and a TypeScript knowledge base.
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.4-3178c6?style=flat-square&logo=typescript)
